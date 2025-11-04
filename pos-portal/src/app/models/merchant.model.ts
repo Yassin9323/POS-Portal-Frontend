@@ -1,0 +1,32 @@
+// Merchant Models
+export interface Merchant {
+  merchantRefId: number;
+  merchantId: number;
+  merchantName: string;
+  merchantNameAr: string;
+  isTerminalsActive: boolean;
+  address1: string;
+  address2: string;
+  acquirerId: string;
+  isDeleted: boolean;
+  creationDate: string;
+  bankId: number;
+  totalTerminals: number;
+  totalBatches: number;
+}
+
+export interface PaginatedMerchants {
+  items: Merchant[];
+  totalCount: number;
+  pageNumber: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface GetMerchantsParams {
+  pageNumber?: number;
+  pageSize?: number;
+  searchTerm?: string;
+  isDeleted?: boolean;
+  bankId?: number;
+}
