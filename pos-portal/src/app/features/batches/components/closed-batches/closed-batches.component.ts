@@ -51,9 +51,9 @@ import { EditBatchFlagsDialogComponent } from '../../../../shared/components/edi
                  type="number" 
                  [placeholder]="'batches.searchByMid' | translate"
                  class="flex-1 border border-gray-300 rounded-lg px-4 py-2.5 bg-white focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all">
-          <input [(ngModel)]="searchBatchNumber" 
+          <input [(ngModel)]="searchBid" 
                  (ngModelChange)="onSearch()"
-                 type="text" 
+                 type="number" 
                  [placeholder]="'batches.searchByBatchId' | translate"
                  class="flex-1 border border-gray-300 rounded-lg px-4 py-2.5 bg-white focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all">
         </div>
@@ -209,7 +209,7 @@ export class ClosedBatchesComponent implements OnInit {
   pageSize = 10;
   searchTid: number | null = null;
   searchMid: number | null = null;
-  searchBatchNumber = '';
+  searchBid: number | null = null;
   isEditBatchFlagsOpen = false;
   selectedBatchForEdit: Batch | null = null;
 
@@ -235,7 +235,7 @@ export class ClosedBatchesComponent implements OnInit {
 
     if (this.searchTid) params.tid = this.searchTid;
     if (this.searchMid) params.mid = this.searchMid;
-    if (this.searchBatchNumber) params.batchNumber = this.searchBatchNumber;
+    if (this.searchBid) params.bid = this.searchBid;
 
     this.apiService.getClosedBatches(params).subscribe({
       next: (response) => {
@@ -313,7 +313,7 @@ export class ClosedBatchesComponent implements OnInit {
     
     const headers = ['Batch ID', 'TID', 'MID', 'Creation Date', 'Settlement Date', 'Net Amount', 'Transactions', 'Status'];
     const rows = this.paginatedData.items.map(batch => [
-      batch.batchNumber,
+      batch.id,
       batch.tid,
       batch.mid,
       this.formatDate(batch.creationDate),

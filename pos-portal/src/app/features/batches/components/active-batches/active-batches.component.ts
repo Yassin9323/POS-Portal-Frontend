@@ -39,7 +39,7 @@ import { EditBatchFlagsDialogComponent } from '../../../../shared/components/edi
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <input [(ngModel)]="searchTid" (ngModelChange)="onSearch()" type="number" [placeholder]="'batches.searchByTid' | translate" class="border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all">
           <input [(ngModel)]="searchMid" (ngModelChange)="onSearch()" type="number" [placeholder]="'batches.searchByMid' | translate" class="border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all">
-          <input [(ngModel)]="searchBatchNumber" (ngModelChange)="onSearch()" type="text" [placeholder]="'batches.searchByBatchId' | translate" class="border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all">
+          <input [(ngModel)]="searchBid" (ngModelChange)="onSearch()" type="number" [placeholder]="'batches.searchByBatchId' | translate" class="border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all">
         </div>
       </div>
 
@@ -57,9 +57,21 @@ import { EditBatchFlagsDialogComponent } from '../../../../shared/components/edi
         <p class="text-sm">{{ error }}</p>
       </div>
 
-      <!-- Table Section with Scrollbar -->
+      <!-- Table Section with Scrollbar OR Empty State -->
       <div *ngIf="paginatedData && !loading" class="flex-1 overflow-auto px-6 py-4 min-h-0">
-        <div class="bg-white rounded-lg shadow-sm border">
+        <!-- Empty State -->
+        <div *ngIf="paginatedData.items.length === 0" class="h-full flex items-center justify-center">
+          <div class="bg-white rounded-lg shadow-sm border p-12 text-center max-w-md">
+            <svg class="mx-auto h-16 w-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            <h3 class="mt-4 text-lg font-semibold text-gray-900">{{ 'batches.noBatches' | translate }}</h3>
+            <p class="mt-2 text-sm text-gray-500">{{ 'batches.tryAdjusting' | translate }}</p>
+          </div>
+        </div>
+
+        <!-- Table with Data -->
+        <div *ngIf="paginatedData.items.length > 0" class="bg-white rounded-lg shadow-sm border">
           <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
               <thead class="bg-gray-50">
@@ -125,8 +137,8 @@ import { EditBatchFlagsDialogComponent } from '../../../../shared/components/edi
         </div>
       </div>
 
-      <!-- Pagination Footer -->
-      <div *ngIf="paginatedData && !loading" class="bg-white border-t px-6 py-4 flex-shrink-0">
+      <!-- Pagination Footer (only show when there are items) -->
+      <div *ngIf="paginatedData && paginatedData.items.length > 0 && !loading" class="bg-white border-t px-6 py-4 flex-shrink-0">
         <div class="flex items-center justify-between">
           <div class="text-sm text-gray-600">
             {{ 'common.showing' | translate }} <span class="font-semibold text-gray-900">{{ getStartIndex() }}</span> {{ 'common.to' | translate }} <span class="font-semibold text-gray-900">{{ getEndIndex() }}</span> {{ 'common.of' | translate }} <span class="font-semibold text-gray-900">{{ paginatedData.totalCount }}</span> {{ 'common.results' | translate }}
@@ -146,17 +158,6 @@ import { EditBatchFlagsDialogComponent } from '../../../../shared/components/edi
               </svg>
             </button>
           </div>
-        </div>
-      </div>
-
-      <!-- Empty State -->
-      <div *ngIf="paginatedData && paginatedData.items.length === 0 && !loading" class="flex-1 flex items-center justify-center px-6">
-        <div class="bg-white rounded-lg shadow-sm border p-12 text-center max-w-md">
-          <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-          </svg>
-          <h3 class="mt-4 text-sm font-medium text-gray-900">{{ 'batches.noBatches' | translate }}</h3>
-          <p class="mt-2 text-sm text-gray-500">{{ 'batches.tryAdjusting' | translate }}</p>
         </div>
       </div>
 
@@ -180,7 +181,7 @@ export class ActiveBatchesComponent implements OnInit {
   pageSize = 10;
   searchTid: number | null = null;
   searchMid: number | null = null;
-  searchBatchNumber = '';
+  searchBid: number | null = null;
   
   isEditBatchFlagsOpen = false;
   selectedBatchForEdit: Batch | null = null;
@@ -207,7 +208,7 @@ export class ActiveBatchesComponent implements OnInit {
 
     if (this.searchTid) params.tid = this.searchTid;
     if (this.searchMid) params.mid = this.searchMid;
-    if (this.searchBatchNumber) params.batchNumber = this.searchBatchNumber;
+    if (this.searchBid) params.bid = this.searchBid;
 
     this.apiService.getActiveBatches(params).subscribe({
       next: (response) => {
@@ -332,9 +333,9 @@ export class ActiveBatchesComponent implements OnInit {
   exportToCsv(): void {
     if (!this.paginatedData) return;
     
-    const headers = ['Batch Number', 'TID', 'MID', 'Creation Date', 'Amount', 'Transactions', 'Status'];
+    const headers = ['Batch ID', 'TID', 'MID', 'Creation Date', 'Amount', 'Transactions', 'Status'];
     const rows = this.paginatedData.items.map(batch => [
-      batch.batchNumber,
+      batch.id,
       batch.tid,
       batch.mid,
       this.formatDate(batch.creationDate),

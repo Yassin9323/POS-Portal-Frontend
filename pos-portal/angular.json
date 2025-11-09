@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "pos-portal": {
+    "pms": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -70,10 +70,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "pos-portal:build:production"
+              "buildTarget": "pms:build:production"
             },
             "development": {
-              "buildTarget": "pos-portal:build:development"
+              "buildTarget": "pms:build:development"
             }
           },
           "defaultConfiguration": "development"

@@ -3,17 +3,14 @@ export interface Terminal {
   nodeId: number;
   terminalId: number;
   name: string;
+  vendorId: number | null;
+  gcs: boolean;
   status: number;
+  statusText: string;
   isDeleted: boolean;
-  deployDate: string;
-  lastUpdate: string;
-  bankId: number;
-  terminalTypeId: number;
-  acquirerTerminalId: string;
-  isCard: boolean;
-  isTahweel: boolean;
-  isMvisa: boolean;
-  totalBatches: number;
+  bankId: number | null;
+  terminalTypeId: number | null;
+  terminalGroup: string | null;
 }
 
 export interface PaginatedTerminals {
@@ -30,4 +27,5 @@ export interface GetTerminalsParams {
   searchTerm?: string;
   isDeleted?: boolean;
   bankId?: number;
+  status?: number;
 }

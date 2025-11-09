@@ -1,6 +1,6 @@
-# PosPortal
+# PMS (POS Management Service)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.7.
+This is the official frontend application for the POS Management Service (PMS), built using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.7.
 
 ## Development server
 

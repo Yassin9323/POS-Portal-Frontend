@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { ApiService } from '../../../../core/services/api.service';
 import { Batch } from '../../../../models/batch.model';
-import { Transaction, PaginatedTransactions } from '../../../../models/transaction.model';
+import { ReconciliationSettlement, PaginatedReconciliationSettlements } from '../../../../models/transaction.model';
 
 @Component({
   selector: 'app-batch-transactions',
@@ -90,11 +90,12 @@ import { Transaction, PaginatedTransactions } from '../../../../models/transacti
           <p class="text-sm text-gray-600 mb-4">{{ 'transactions.filterAndSearch' | translate }}</p>
           <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div class="space-y-2">
-              <label for="source" class="text-sm font-medium text-gray-700">{{ 'table.source' | translate }}</label>
-              <select id="source" [(ngModel)]="sourceFilter" (change)="onFilterChange()" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="all">{{ 'transactions.allSources' | translate }}</option>
-                <option value="settlement">{{ 'transactions.settlement' | translate }}</option>
-                <option value="staging">{{ 'transactions.staging' | translate }}</option>
+              <label for="mode" class="text-sm font-medium text-gray-700">{{ 'transactions.mode' | translate }}</label>
+              <select id="mode" [(ngModel)]="modeFilter" (change)="onFilterChange()" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option [ngValue]="undefined">{{ 'transactions.allModes' | translate }}</option>
+                <option [ngValue]="1">{{ 'transactions.online' | translate }}</option>
+                <option [ngValue]="2">{{ 'transactions.offline' | translate }}</option>
+                <option [ngValue]="3">{{ 'transactions.batch' | translate }}</option>
               </select>
             </div>
             <div class="space-y-2">
@@ -175,22 +176,22 @@ import { Transaction, PaginatedTransactions } from '../../../../models/transacti
               <tbody class="bg-white divide-y divide-gray-200">
                 <tr *ngFor="let txn of getFilteredTransactions()" class="hover:bg-gray-50">
                   <td class="px-6 py-4 text-sm text-gray-900">{{ txn.id }}</td>
-                  <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ txn.transactionId }}</td>
-                  <td class="px-6 py-4 text-sm font-mono text-gray-600">{{ txn.rrn }}</td>
-                  <td class="px-6 py-4 text-sm font-mono text-gray-600">{{ txn.stan }}</td>
-                  <td class="px-6 py-4 text-sm text-gray-900">{{ txn.tid }}</td>
-                  <td class="px-6 py-4 text-sm text-gray-900">{{ txn.mid }}</td>
-                  <td class="px-6 py-4 text-sm font-semibold text-gray-900">{{ formatCurrency(txn.amount) }}</td>
-                  <td class="px-6 py-4 text-sm text-green-600 font-medium">{{ formatCurrency(txn.creditAmount) }}</td>
-                  <td class="px-6 py-4 text-sm text-red-600 font-medium">{{ formatCurrency(txn.debitAmount) }}</td>
+                  <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ txn.transactionId || 'N/A' }}</td>
+                  <td class="px-6 py-4 text-sm font-mono text-gray-600">{{ txn.rrn || 'N/A' }}</td>
+                  <td class="px-6 py-4 text-sm font-mono text-gray-600">{{ txn.stan || 'N/A' }}</td>
+                  <td class="px-6 py-4 text-sm text-gray-900">{{ txn.tid || 'N/A' }}</td>
+                  <td class="px-6 py-4 text-sm text-gray-900">{{ txn.mid || 'N/A' }}</td>
+                  <td class="px-6 py-4 text-sm font-semibold text-gray-900">{{ formatCurrency(txn.amount || 0) }}</td>
+                  <td class="px-6 py-4 text-sm text-green-600 font-medium">{{ formatCurrency(txn.creditAmount || 0) }}</td>
+                  <td class="px-6 py-4 text-sm text-red-600 font-medium">{{ formatCurrency(txn.debitAmount || 0) }}</td>
                   <td class="px-6 py-4 text-sm">
-                    <span [ngClass]="txn.source === 'settlement' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-800'" 
+                    <span [ngClass]="txn.mode === 2 ? 'bg-blue-600 text-white' : txn.mode === 3 ? 'bg-purple-600 text-white' : 'bg-gray-200 text-gray-800'" 
                           class="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold">
-                      {{ txn.source }}
+                      {{ txn.mode === 2 ? 'Offline' : txn.mode === 3 ? 'Batch' : 'Online' }}
                     </span>
                   </td>
-                  <td class="px-6 py-4 text-sm text-gray-600">{{ formatDate(txn.reconciliationDate) }}</td>
-                  <td class="px-6 py-4 text-sm text-gray-600">{{ formatDate(txn.settlementDate) }}</td>
+                  <td class="px-6 py-4 text-sm text-gray-600">{{ formatDate(txn.reconciliationDate || '') }}</td>
+                  <td class="px-6 py-4 text-sm text-gray-600">{{ formatDate(txn.settlementDate || '') }}</td>
                   <td class="px-6 py-4 text-sm">
                     <span [ngClass]="txn.isSettled ? 'bg-blue-600 text-white' : 'border border-gray-300 text-gray-700'" 
                           class="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold">
@@ -246,13 +247,13 @@ import { Transaction, PaginatedTransactions } from '../../../../models/transacti
 })
 export class BatchTransactionsComponent implements OnInit {
   batch: Batch | null = null;
-  paginatedTransactions: PaginatedTransactions | null = null;
+  paginatedTransactions: PaginatedReconciliationSettlements | null = null;
   loading = false;
   error = '';
   batchId = 0;
   currentPage = 1;
   pageSize = 10;
-  sourceFilter = 'all';
+  modeFilter: number | undefined = undefined; // 2 = Offline, 3 = Batch
   searchRRN = '';
   searchSTAN = '';
 
@@ -277,25 +278,25 @@ export class BatchTransactionsComponent implements OnInit {
 
   loadTransactions(): void {
     this.loading = true;
-    const sourceParam = this.sourceFilter !== 'all' ? this.sourceFilter as ("settlement" | "staging" | undefined) : undefined;
-    this.apiService.getBatchTransactions(this.batchId, { 
+    this.apiService.getReconciliationSettlements({ 
+      batchId: this.batchId,
       pageNumber: this.currentPage, 
       pageSize: this.pageSize,
-      source: sourceParam
+      mode: this.modeFilter
     }).subscribe({
       next: (r) => { this.paginatedTransactions = r.data; this.loading = false; },
       error: (e) => { this.error = e.message; this.loading = false; }
     });
   }
 
-  getFilteredTransactions(): Transaction[] {
+  getFilteredTransactions(): ReconciliationSettlement[] {
     if (!this.paginatedTransactions) return [];
     
     return this.paginatedTransactions.items.filter(txn => {
-      if (this.searchRRN && !txn.rrn.toLowerCase().includes(this.searchRRN.toLowerCase())) {
+      if (this.searchRRN && txn.rrn && !txn.rrn.toLowerCase().includes(this.searchRRN.toLowerCase())) {
         return false;
       }
-      if (this.searchSTAN && !txn.stan.toLowerCase().includes(this.searchSTAN.toLowerCase())) {
+      if (this.searchSTAN && txn.stan && !txn.stan.toLowerCase().includes(this.searchSTAN.toLowerCase())) {
         return false;
       }
       return true;
@@ -388,23 +389,24 @@ export class BatchTransactionsComponent implements OnInit {
   exportToCsv(): void {
     if (!this.paginatedTransactions) return;
     
-    const headers = ['ID', 'Transaction ID', 'TID', 'MID', 'RRN', 'STAN', 'Amount', 'Credit', 'Debit', 'Source', 'Reconciliation Date', 'Settlement Date', 'Status'];
+    const headers = ['ID', 'Transaction ID', 'TID', 'MID', 'RRN', 'STAN', 'Amount', 'Credit', 'Debit', 'Mode', 'Reconciliation Date', 'Settlement Date', 'Status'];
     let csv = headers.join(',') + '\n';
     
     this.getFilteredTransactions().forEach(t => {
+      const modeText = t.mode === 2 ? 'Offline' : t.mode === 3 ? 'Batch' : 'Online';
       csv += [
         t.id,
-        t.transactionId,
-        t.tid,
-        t.mid,
-        t.rrn,
-        t.stan,
-        t.amount.toFixed(2),
-        t.creditAmount.toFixed(2),
-        t.debitAmount.toFixed(2),
-        t.source,
-        this.formatDate(t.reconciliationDate),
-        this.formatDate(t.settlementDate),
+        t.transactionId || '',
+        t.tid || '',
+        t.mid || '',
+        t.rrn || '',
+        t.stan || '',
+        (t.amount || 0).toFixed(2),
+        (t.creditAmount || 0).toFixed(2),
+        (t.debitAmount || 0).toFixed(2),
+        modeText,
+        this.formatDate(t.reconciliationDate || ''),
+        this.formatDate(t.settlementDate || ''),
         t.isSettled ? 'Settled' : 'Pending'
       ].join(',') + '\n';
     });

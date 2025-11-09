@@ -39,7 +39,7 @@ import { EditBatchFlagsDialogComponent } from '../../../../shared/components/edi
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
           <input [(ngModel)]="searchTid" (ngModelChange)="onSearch()" type="number" [placeholder]="'batches.searchByTid' | translate" class="border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all">
           <input [(ngModel)]="searchMid" (ngModelChange)="onSearch()" type="number" [placeholder]="'batches.searchByMid' | translate" class="border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all">
-          <input [(ngModel)]="searchBatchNumber" (ngModelChange)="onSearch()" type="text" [placeholder]="'batches.searchByBatchId' | translate" class="border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all">
+          <input [(ngModel)]="searchBid" (ngModelChange)="onSearch()" type="number" [placeholder]="'batches.searchByBatchId' | translate" class="border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all">
           <select [(ngModel)]="filterStatus" (ngModelChange)="onSearch()" class="border border-gray-300 rounded-lg px-4 py-2.5 bg-white focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all">
             <option value="">{{ 'batches.allStatuses' | translate }}</option>
             <option value="true">{{ 'status.settled' | translate }}</option>
@@ -190,7 +190,7 @@ export class TotalBatchesComponent implements OnInit {
   pageSize = 10;
   searchTid: number | null = null;
   searchMid: number | null = null;
-  searchBatchNumber = '';
+  searchBid: number | null = null;
   filterStatus = '';
   
   isEditBatchFlagsOpen = false;
@@ -218,7 +218,7 @@ export class TotalBatchesComponent implements OnInit {
 
     if (this.searchTid) params.tid = this.searchTid;
     if (this.searchMid) params.mid = this.searchMid;
-    if (this.searchBatchNumber) params.batchNumber = this.searchBatchNumber;
+    if (this.searchBid) params.bid = this.searchBid;
     if (this.filterStatus) params.isSettled = this.filterStatus === 'true';
 
     this.apiService.getBatches(params).subscribe({
@@ -359,7 +359,7 @@ export class TotalBatchesComponent implements OnInit {
     
     const headers = ['Batch ID', 'TID', 'MID', 'Creation Date', 'Settlement Date', 'Amount', 'Transactions', 'Status'];
     const rows = this.paginatedData.items.map(batch => [
-      batch.batchNumber,
+      batch.id,
       batch.tid,
       batch.mid,
       this.formatDate(batch.creationDate),

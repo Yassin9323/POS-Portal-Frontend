@@ -119,7 +119,7 @@ import { TranslateModule } from '@ngx-translate/core';
             </div>
             <div class="pt-4">
               <div class="text-4xl font-bold text-emerald-900 mb-2">
-                {{ stats.closedBatches }}
+                {{ stats.settledBatches }}
               </div>
               <p class="text-xs text-slate-600 font-medium mb-1">
                 {{ 'dashboard.successfullyCompleted' | translate }}
@@ -258,7 +258,7 @@ export class DashboardComponent implements OnInit {
     totalTerminals: 0,
     totalBatches: 0,
     activeBatches: 0,
-    closedBatches: 0,
+    settledBatches: 0,  // Changed from closedBatches
     failedBatches: 0,
     technicalErrorsCount: 0,
     nonReconciledCount: 0,

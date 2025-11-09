@@ -63,6 +63,7 @@ import { Merchant, PaginatedMerchants } from '../../../../models/merchant.model'
               <thead class="bg-gradient-to-r from-gray-50 to-gray-100 sticky top-0">
                 <tr>
                   <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">{{ 'table.merchantId' | translate }}</th>
+                  <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">{{ 'table.merchantRefId' | translate }}</th>
                   <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">{{ 'table.merchantName' | translate }}</th>
                   <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">{{ 'merchants.address' | translate }}</th>
                   <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">{{ 'merchants.terminals' | translate }}</th>
@@ -72,11 +73,12 @@ import { Merchant, PaginatedMerchants } from '../../../../models/merchant.model'
               <tbody class="bg-white divide-y divide-gray-200">
                 <tr *ngFor="let m of paginatedData.items" class="hover:bg-blue-50 transition-colors">
                   <td class="px-6 py-4 text-sm text-gray-900 font-mono">{{ m.merchantId }}</td>
+                  <td class="px-6 py-4 text-sm text-gray-600 font-mono">{{ m.merchantRefId }}</td>
                   <td class="px-6 py-4 text-sm font-semibold text-gray-900">{{ m.merchantName }}</td>
                   <td class="px-6 py-4 text-sm text-gray-600">{{ m.address1 }}</td>
                   <td class="px-6 py-4 text-sm">
                     <span class="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-800 rounded-full font-medium">
-                      {{ m.totalTerminals }}
+                      {{ m.terminalsCount }}
                     </span>
                   </td>
                   <td class="px-6 py-4 text-sm">
@@ -146,8 +148,8 @@ export class TotalMerchantsComponent implements OnInit {
   getEndIndex(): number { return this.paginatedData ? Math.min(this.currentPage * this.pageSize, this.paginatedData.totalCount) : 0; }
   exportToCsv(): void {
     if (!this.paginatedData) return;
-    let csv = 'ID,Name,Address,Terminals,Status\n';
-    this.paginatedData.items.forEach(m => { csv += `${m.merchantId},${m.merchantName},${m.address1},${m.totalTerminals},${m.isDeleted ? 'Deleted' : 'Active'}\n`; });
+    let csv = 'Merchant ID,Merchant Ref ID,Merchant Name,Address,Terminals,Status\n';
+    this.paginatedData.items.forEach(m => { csv += `${m.merchantId},${m.merchantRefId},${m.merchantName},${m.address1},${m.terminalsCount},${m.isDeleted ? 'Deleted' : 'Active'}\n`; });
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');

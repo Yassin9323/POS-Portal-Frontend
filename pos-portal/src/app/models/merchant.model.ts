@@ -3,16 +3,16 @@ export interface Merchant {
   merchantRefId: number;
   merchantId: number;
   merchantName: string;
-  merchantNameAr: string;
   isTerminalsActive: boolean;
   address1: string;
   address2: string;
   acquirerId: string;
   isDeleted: boolean;
   creationDate: string;
+  lastUpdateDate: string;
   bankId: number;
-  totalTerminals: number;
-  totalBatches: number;
+  merchantGroup: string;
+  terminalsCount: number; // Updated from totalTerminals to match backend
 }
 
 export interface PaginatedMerchants {

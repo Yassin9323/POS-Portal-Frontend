@@ -4,7 +4,7 @@ export interface DashboardStats {
   totalTerminals: number;
   totalBatches: number;
   activeBatches: number;
-  closedBatches: number;
+  settledBatches: number; // Changed from closedBatches to match backend
   failedBatches: number;
   technicalErrorsCount: number;
   nonReconciledCount: number;

@@ -1,7 +1,6 @@
 // Batch Models
 export interface Batch {
   id: number;
-  batchNumber: string;
   tid: number;
   mid: number;
   isSettled: boolean;
@@ -38,17 +37,20 @@ export interface GetBatchesParams {
   pageSize?: number;
   mid?: number;
   tid?: number;
-  batchNumber?: string;
+  bid?: number;
   isSettled?: boolean;
   fromDate?: string;
   toDate?: string;
   isFailed?: boolean;
+  status?: string;
+  orderBy?: string;
+  orderDirection?: string;
 }
 
 export interface SearchBatchesParams {
   mid?: number;
   tid?: number;
-  batchNumber?: string;
+  bid?: number;
 }
 
 export interface UpdateBatchFlagsParams {

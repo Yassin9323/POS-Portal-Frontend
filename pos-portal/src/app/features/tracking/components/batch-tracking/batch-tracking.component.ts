@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { ApiService } from '../../../../core/services/api.service';
 import { EditBatchFlagsDialogComponent } from '../../../../shared/components/edit-batch-flags-dialog/edit-batch-flags-dialog.component';
+import { ReconciliationSettlement } from '../../../../models/transaction.model';
 
 interface TimelineStep {
   stepName: string;
@@ -162,12 +163,14 @@ interface TimelineStep {
             </div>
 
             <!-- Timeline Empty State -->
-            <div *ngIf="!loadingTimeline && timeline.length === 0" class="text-center py-8">
-              <svg class="h-8 w-8 mx-auto mb-4 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-              <p class="font-semibold text-gray-900">{{ 'batchTracking.waitingForTimeline' | translate }}</p>
-              <p class="text-xs text-gray-600 mt-2">{{ 'batchTracking.timelineWillDisplay' | translate }}</p>
+            <div *ngIf="!loadingTimeline && timeline.length === 0" class="text-center py-12">
+              <div class="bg-blue-50 rounded-lg p-8 max-w-md mx-auto border-2 border-blue-200">
+                <svg class="h-16 w-16 mx-auto mb-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">EOD Cycle Not Started Yet</h3>
+                <p class="text-sm text-gray-600">This batch has not entered the End-of-Day processing cycle.</p>
+              </div>
             </div>
 
             <!-- Horizontal Timeline -->
@@ -257,7 +260,7 @@ interface TimelineStep {
                 <!-- Step Content Based on Type -->
                 <div class="space-y-4">
                   <!-- 1804 Reconciliation Request -->
-                  <div *ngIf="selectedStep.stepName.includes('1804')" class="mt-4">
+                  <div *ngIf="selectedStep.stepName.includes('1804') && selectedBatch.isReconciliationSended" class="mt-4">
                     <h4 class="text-sm font-semibold mb-3 flex items-center gap-2">
                       <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -266,26 +269,22 @@ interface TimelineStep {
                     </h4>
                     <div class="bg-white rounded-lg p-4 border">
                       <div class="grid grid-cols-1 gap-3">
-                        <div [ngClass]="selectedBatch.isReconciliationSended ? 'bg-green-50' : 'bg-red-50'"
-                             class="flex items-center justify-between p-3 rounded">
+                        <div class="bg-green-50 flex items-center justify-between p-3 rounded">
                           <span class="text-sm font-medium">Batch Flag "IsReconciliationSent"</span>
-                          <span [ngClass]="selectedBatch.isReconciliationSended ? 'bg-green-600' : 'bg-red-600'"
-                                class="px-2 py-1 text-xs rounded text-white">
-                            {{ selectedBatch.isReconciliationSended ? 'True' : 'False' }}
+                          <span class="bg-green-600 px-2 py-1 text-xs rounded text-white">
+                            True
                           </span>
                         </div>
-                        <div *ngIf="selectedBatch.isReconciliationSended" class="p-3 bg-blue-50 rounded">
+                        <div class="p-3 bg-blue-50 rounded">
                           <p class="text-sm text-blue-900 font-medium">✓ Server is ready for EOD process</p>
-                        </div>
-                        <div *ngIf="!selectedBatch.isReconciliationSended" class="p-3 bg-red-50 rounded">
-                          <p class="text-sm text-red-900 font-medium">✗ Server is not ready for EOD process</p>
+                          <p class="text-xs text-blue-700 mt-1">The reconciliation request has been successfully sent to the server</p>
                         </div>
                       </div>
                     </div>
                   </div>
 
                   <!-- 1304 Offline Upload -->
-                  <div *ngIf="selectedStep.stepName.includes('1304') && selectedStep.stepName.includes('Offline')" class="mt-4">
+                  <div *ngIf="selectedStep.stepName.includes('1304') && selectedStep.stepName.includes('Offline') && selectedBatch.offlineUploadSent" class="mt-4">
                     <div class="flex items-center justify-between mb-3">
                       <h4 class="text-sm font-semibold flex items-center gap-2">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -301,57 +300,84 @@ interface TimelineStep {
                         </svg>
                       </button>
                     </div>
-                    <div class="bg-white rounded-lg p-4 border overflow-x-auto">
-                      <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-700">
-                          <tr>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Id</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Transaction ID</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">TID</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">MID</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Reconciliation Date</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Settlement Date</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Amount</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Credit Amount</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Debit Amount</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">RRN</th>
-                          </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                          <tr *ngFor="let txn of offlineUploadTransactions" class="hover:bg-gray-50">
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.id }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.transactionId }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.tid }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.mid }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.reconciliationDate }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.settlementDate }}</td>
-                            <td class="px-4 py-3 text-sm font-semibold text-gray-900">\${{ txn.amount.toFixed(2) }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">\${{ txn.creditAmount.toFixed(2) }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">\${{ txn.debitAmount.toFixed(2) }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.rrn }}</td>
-                          </tr>
-                        </tbody>
-                      </table>
+                    <div class="bg-white rounded-lg p-4 border">
+                      <div class="mb-3 p-3 bg-green-50 rounded">
+                        <div class="flex items-center gap-2">
+                          <svg class="h-5 w-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <p class="text-sm text-green-900 font-medium">Offline transactions uploaded successfully</p>
+                        </div>
+                      </div>
+                      <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                          <thead class="bg-gray-700">
+                            <tr>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Id</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Transaction ID</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">TID</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">MID</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Reconciliation Date</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Settlement Date</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Amount</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Credit Amount</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Debit Amount</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">RRN</th>
+                            </tr>
+                          </thead>
+                          <tbody class="bg-white divide-y divide-gray-200">
+                            <tr *ngFor="let txn of offlineUploadTransactions" class="hover:bg-gray-50">
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.id }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.transactionId || 'N/A' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.tid || 'N/A' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.mid || 'N/A' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.reconciliationDate || 'N/A' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.settlementDate || 'N/A' }}</td>
+                              <td class="px-4 py-3 text-sm font-semibold text-gray-900">\${{ txn.amount?.toFixed(2) || '0.00' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">\${{ txn.creditAmount?.toFixed(2) || '0.00' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">\${{ txn.debitAmount?.toFixed(2) || '0.00' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.rrn || 'N/A' }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
 
                   <!-- 1520 Reconciliation Advice -->
-                  <div *ngIf="selectedStep.stepName.includes('1520')" class="mt-4">
+                  <div *ngIf="selectedStep.stepName.includes('1520') && selectedBatch.isAdvanceReconciliationSended" class="mt-4">
                     <h4 class="text-lg font-bold mb-2">1520 - Reconciliation Advice</h4>
                     <p class="text-sm text-gray-600 mb-4">Comparison between POS data and batch data</p>
-                    <div class="bg-white rounded-lg border p-8">
-                      <div class="text-center">
-                        <svg class="h-8 w-8 mx-auto mb-2 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    
+                    <!-- Show failure state if failed -->
+                    <div *ngIf="selectedBatch.isFailedAdvanceReconciliation" class="bg-white rounded-lg border p-6 mb-4">
+                      <div class="flex items-center gap-3 p-4 bg-red-50 rounded">
+                        <svg class="h-8 w-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        <p class="text-sm font-semibold text-gray-900">Waiting for API to provide reconciliation comparison data</p>
-                        <p class="text-xs text-gray-600 mt-2">This data will be available once the dedicated API endpoint is implemented</p>
+                        <div>
+                          <p class="text-sm font-semibold text-red-900">Reconciliation Advice Failed</p>
+                          <p class="text-xs text-red-700 mt-1">The advance reconciliation process encountered errors</p>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <!-- Show success state -->
+                    <div *ngIf="!selectedBatch.isFailedAdvanceReconciliation" class="bg-white rounded-lg border p-6">
+                      <div class="flex items-center gap-3 p-4 bg-green-50 rounded">
+                        <svg class="h-8 w-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <div>
+                          <p class="text-sm font-semibold text-green-900">Reconciliation Advice Completed Successfully</p>
+                          <p class="text-xs text-green-700 mt-1">POS data and batch data have been compared and reconciled</p>
+                        </div>
                       </div>
                     </div>
                   </div>
 
                   <!-- 1304 Batch Upload -->
-                  <div *ngIf="selectedStep.stepName.includes('1304') && selectedStep.stepName.includes('Batch')" class="mt-4">
+                  <div *ngIf="selectedStep.stepName.includes('1304') && selectedStep.stepName.includes('Batch') && selectedBatch.batchUploadSent" class="mt-4">
                     <div class="flex items-center justify-between mb-3">
                       <h4 class="text-sm font-semibold flex items-center gap-2">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -367,42 +393,52 @@ interface TimelineStep {
                         </svg>
                       </button>
                     </div>
-                    <div class="bg-white rounded-lg p-4 border overflow-x-auto">
-                      <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-700">
-                          <tr>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Id</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Transaction ID</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">TID</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">MID</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Reconciliation Date</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Settlement Date</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Amount</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Credit Amount</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Debit Amount</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">RRN</th>
-                          </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                          <tr *ngFor="let txn of batchUploadTransactions" class="hover:bg-gray-50">
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.id }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.transactionId }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.tid }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.mid }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.reconciliationDate }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.settlementDate }}</td>
-                            <td class="px-4 py-3 text-sm font-semibold text-gray-900">\${{ txn.amount.toFixed(2) }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">\${{ txn.creditAmount.toFixed(2) }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">\${{ txn.debitAmount.toFixed(2) }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-900">{{ txn.rrn }}</td>
-                          </tr>
-                        </tbody>
-                      </table>
+                    <div class="bg-white rounded-lg p-4 border">
+                      <div class="mb-3 p-3 bg-green-50 rounded">
+                        <div class="flex items-center gap-2">
+                          <svg class="h-5 w-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <p class="text-sm text-green-900 font-medium">Batch transactions uploaded successfully</p>
+                        </div>
+                      </div>
+                      <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                          <thead class="bg-gray-700">
+                            <tr>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Id</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Transaction ID</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">TID</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">MID</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Reconciliation Date</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Settlement Date</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Amount</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Credit Amount</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Debit Amount</th>
+                              <th class="px-4 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">RRN</th>
+                            </tr>
+                          </thead>
+                          <tbody class="bg-white divide-y divide-gray-200">
+                            <tr *ngFor="let txn of batchUploadTransactions" class="hover:bg-gray-50">
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.id }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.transactionId || 'N/A' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.tid || 'N/A' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.mid || 'N/A' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.reconciliationDate || 'N/A' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.settlementDate || 'N/A' }}</td>
+                              <td class="px-4 py-3 text-sm font-semibold text-gray-900">\${{ txn.amount?.toFixed(2) || '0.00' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">\${{ txn.creditAmount?.toFixed(2) || '0.00' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">\${{ txn.debitAmount?.toFixed(2) || '0.00' }}</td>
+                              <td class="px-4 py-3 text-sm text-gray-900">{{ txn.rrn || 'N/A' }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
 
                   <!-- J1 Deduplication -->
-                  <div *ngIf="selectedStep.stepName.includes('J1')" class="mt-4">
+                  <div *ngIf="selectedStep.stepName.includes('J1') && selectedBatch.batchUploadSent" class="mt-4">
                     <h4 class="text-sm font-semibold mb-3 flex items-center gap-2">
                       <svg class="h-4 w-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -423,11 +459,11 @@ interface TimelineStep {
                   </div>
 
                   <!-- J2 Technical Errors -->
-                  <div *ngIf="selectedStep.stepName.includes('J2')" class="mt-4">
+                  <div *ngIf="selectedStep.stepName.includes('J2') && selectedBatch.techErrorsReport" class="mt-4">
                     <div class="flex items-center justify-between mb-3">
                       <h4 class="text-sm font-semibold flex items-center gap-2">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
                         J2 - Technical Errors Report
                       </h4>
@@ -440,21 +476,24 @@ interface TimelineStep {
                       </button>
                     </div>
                     <div class="bg-white rounded-lg p-4 border">
-                      <div class="text-center py-8">
-                        <svg class="h-8 w-8 mx-auto mb-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      <div class="p-4 bg-yellow-50 rounded flex items-center gap-3">
+                        <svg class="h-6 w-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
-                        <p class="text-sm text-gray-600">No technical errors found</p>
+                        <div>
+                          <p class="text-sm font-semibold text-yellow-900">Technical Errors Detected</p>
+                          <p class="text-xs text-yellow-700 mt-1">This batch has technical errors that require attention. Click "View All" to see details.</p>
+                        </div>
                       </div>
                     </div>
                   </div>
 
                   <!-- J3 Non-Reconciled -->
-                  <div *ngIf="selectedStep.stepName.includes('J3')" class="mt-4">
+                  <div *ngIf="selectedStep.stepName.includes('J3') && selectedBatch.nonReconciledReport" class="mt-4">
                     <div class="flex items-center justify-between mb-3">
                       <h4 class="text-sm font-semibold flex items-center gap-2">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
                         J3 - Non-Reconciled Report
                       </h4>
@@ -467,11 +506,14 @@ interface TimelineStep {
                       </button>
                     </div>
                     <div class="bg-white rounded-lg p-4 border">
-                      <div class="text-center py-8">
-                        <svg class="h-8 w-8 mx-auto mb-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      <div class="p-4 bg-orange-50 rounded flex items-center gap-3">
+                        <svg class="h-6 w-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
-                        <p class="text-sm text-gray-600">All transactions reconciled successfully</p>
+                        <div>
+                          <p class="text-sm font-semibold text-orange-900">Non-Reconciled Transactions Found</p>
+                          <p class="text-xs text-orange-700 mt-1">Some transactions could not be reconciled. Click "View All" to see details.</p>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -521,8 +563,8 @@ export class BatchTrackingComponent implements OnInit {
   timeline: TimelineStep[] = [];
   loadingTimeline = false;
   selectedStep: TimelineStep | null = null;
-  offlineUploadTransactions: any[] = [];
-  batchUploadTransactions: any[] = [];
+  offlineUploadTransactions: ReconciliationSettlement[] = [];
+  batchUploadTransactions: ReconciliationSettlement[] = [];
   isEditBatchFlagsOpen = false;
 
   constructor(
@@ -580,41 +622,119 @@ export class BatchTrackingComponent implements OnInit {
   fetchTimeline(batchId: number): void {
     this.loadingTimeline = true;
     
-    // Mock timeline data with 1304 steps
+    // Build dynamic timeline based on batch flags
     setTimeout(() => {
-      this.timeline = [
-        { stepName: '1804 Reconciliation Request', status: 'Completed' },
-        { stepName: '1304 Offline Upload', status: 'Completed' },
-        { stepName: '1520 Reconciliation Advice', status: 'Completed' },
-        { stepName: '1304 Batch Upload', status: 'Completed' },
-        { stepName: 'J1 Deduplication', status: 'Completed' },
-        { stepName: 'J2 Technical Errors', status: 'Completed' },
-        { stepName: 'J3 Non-Reconciled', status: 'Completed' }
-      ];
+      this.timeline = this.buildDynamicTimeline();
       this.loadingTimeline = false;
       
-      // Fetch mock transactions
-      this.fetchMockTransactions();
-    }, 1000);
+      // Fetch real transactions from API
+      this.fetchOfflineUploadTransactions(batchId);
+      this.fetchBatchUploadTransactions(batchId);
+    }, 500);
   }
 
-  fetchMockTransactions(): void {
-    // Mock transactions for display (first 5)
-    this.offlineUploadTransactions = [
-      { id: 1, transactionId: 'TXN001', tid: 4003291, mid: 400300260306, amount: 150.00, creditAmount: 150.00, debitAmount: 0, rrn: 'RRN001', reconciliationDate: '2025-10-27', settlementDate: '2025-10-27' },
-      { id: 2, transactionId: 'TXN002', tid: 4003291, mid: 400300260306, amount: 200.00, creditAmount: 200.00, debitAmount: 0, rrn: 'RRN002', reconciliationDate: '2025-10-27', settlementDate: '2025-10-27' },
-      { id: 3, transactionId: 'TXN003', tid: 4003291, mid: 400300260306, amount: 75.50, creditAmount: 75.50, debitAmount: 0, rrn: 'RRN003', reconciliationDate: '2025-10-27', settlementDate: '2025-10-27' },
-      { id: 4, transactionId: 'TXN004', tid: 4003291, mid: 400300260306, amount: 300.00, creditAmount: 300.00, debitAmount: 0, rrn: 'RRN004', reconciliationDate: '2025-10-27', settlementDate: '2025-10-27' },
-      { id: 5, transactionId: 'TXN005', tid: 4003291, mid: 400300260306, amount: 125.75, creditAmount: 125.75, debitAmount: 0, rrn: 'RRN005', reconciliationDate: '2025-10-27', settlementDate: '2025-10-27' }
-    ];
+  /**
+   * Fetch offline upload transactions (Mode = 2)
+   */
+  fetchOfflineUploadTransactions(batchId: number): void {
+    this.apiService.getReconciliationSettlements({ batchId: batchId, mode: 2, pageNumber: 1, pageSize: 5 }).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.offlineUploadTransactions = response.data.items;
+        }
+      },
+      error: (err) => {
+        console.error('Error fetching offline upload transactions:', err);
+        this.offlineUploadTransactions = [];
+      }
+    });
+  }
 
-    this.batchUploadTransactions = [
-      { id: 6, transactionId: 'TXN006', tid: 4003291, mid: 400300260306, amount: 450.00, creditAmount: 450.00, debitAmount: 0, rrn: 'RRN006', reconciliationDate: '2025-10-27', settlementDate: '2025-10-27' },
-      { id: 7, transactionId: 'TXN007', tid: 4003291, mid: 400300260306, amount: 180.25, creditAmount: 180.25, debitAmount: 0, rrn: 'RRN007', reconciliationDate: '2025-10-27', settlementDate: '2025-10-27' },
-      { id: 8, transactionId: 'TXN008', tid: 4003291, mid: 400300260306, amount: 95.00, creditAmount: 95.00, debitAmount: 0, rrn: 'RRN008', reconciliationDate: '2025-10-27', settlementDate: '2025-10-27' },
-      { id: 9, transactionId: 'TXN009', tid: 4003291, mid: 400300260306, amount: 220.50, creditAmount: 220.50, debitAmount: 0, rrn: 'RRN009', reconciliationDate: '2025-10-27', settlementDate: '2025-10-27' },
-      { id: 10, transactionId: 'TXN010', tid: 4003291, mid: 400300260306, amount: 310.00, creditAmount: 310.00, debitAmount: 0, rrn: 'RRN010', reconciliationDate: '2025-10-27', settlementDate: '2025-10-27' }
-    ];
+  /**
+   * Fetch batch upload transactions (Mode = 3)
+   */
+  fetchBatchUploadTransactions(batchId: number): void {
+    this.apiService.getReconciliationSettlements({ batchId: batchId, mode: 3, pageNumber: 1, pageSize: 5 }).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.batchUploadTransactions = response.data.items;
+        }
+      },
+      error: (err) => {
+        console.error('Error fetching batch upload transactions:', err);
+        this.batchUploadTransactions = [];
+      }
+    });
+  }
+
+  /**
+   * Build dynamic timeline based on batch flags
+   * Only show steps where the corresponding flag is true
+   */
+  buildDynamicTimeline(): TimelineStep[] {
+    const steps: TimelineStep[] = [];
+    
+    if (!this.selectedBatch) {
+      return steps;
+    }
+
+    // Step 1: 1804 Reconciliation Request (IsReconciliationSended)
+    if (this.selectedBatch.isReconciliationSended) {
+      steps.push({
+        stepName: '1804 Reconciliation Request',
+        status: 'Completed'
+      });
+    }
+
+    // Step 2: 1304 Offline Upload (OfflineUploadSent)
+    if (this.selectedBatch.offlineUploadSent) {
+      steps.push({
+        stepName: '1304 Offline Upload',
+        status: 'Completed'
+      });
+    }
+
+    // Step 3: 1520 Reconciliation Advice (IsAdvanceReconciliationSended)
+    if (this.selectedBatch.isAdvanceReconciliationSended) {
+      steps.push({
+        stepName: '1520 Reconciliation Advice',
+        status: this.selectedBatch.isFailedAdvanceReconciliation ? 'Failed' : 'Completed'
+      });
+    }
+
+    // Step 4: 1304 Batch Upload (BatchUploadSent)
+    if (this.selectedBatch.batchUploadSent) {
+      steps.push({
+        stepName: '1304 Batch Upload',
+        status: 'Completed'
+      });
+    }
+
+    // Step 5: J1 Deduplication (BatchUploadSent)
+    if (this.selectedBatch.batchUploadSent) {
+      steps.push({
+        stepName: 'J1 Deduplication',
+        status: 'Completed'
+      });
+    }
+
+    // Step 6: J2 Technical Errors (TechErrorsReport)
+    if (this.selectedBatch.techErrorsReport) {
+      steps.push({
+        stepName: 'J2 Technical Errors',
+        status: 'Completed'
+      });
+    }
+
+    // Step 7: J3 Non-Reconciled (NonReconciledReport) - Note: Merging flag corresponds to J3
+    if (this.selectedBatch.nonReconciledReport) {
+      steps.push({
+        stepName: 'J3 Non-Reconciled',
+        status: 'Completed'
+      });
+    }
+
+    return steps;
   }
 
   selectStep(step: TimelineStep): void {

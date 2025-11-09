@@ -39,10 +39,10 @@ import { Terminal, PaginatedTerminals } from '../../../../models/terminal.model'
           <div class="flex-1">
             <input [(ngModel)]="searchTerm" (ngModelChange)="onSearch()" [placeholder]="'terminals.searchPlaceholder' | translate" class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all">
           </div>
-          <select [(ngModel)]="filterDeleted" (ngModelChange)="onSearch()" class="border border-gray-300 rounded-lg px-4 py-2.5 bg-white focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all min-w-[150px]">
+          <select [(ngModel)]="filterStatus" (ngModelChange)="onSearch()" class="border border-gray-300 rounded-lg px-4 py-2.5 bg-white focus:ring-2 focus:ring-paysky-primary focus:border-transparent outline-none transition-all min-w-[150px]">
             <option value="">{{ 'terminals.filterAll' | translate }}</option>
-            <option value="false">{{ 'status.active' | translate }}</option>
-            <option value="true">{{ 'merchants.deleted' | translate }}</option>
+            <option value="0">{{ 'status.active' | translate }}</option>
+            <option value="1">{{ 'status.inactive' | translate }}</option>
           </select>
         </div>
       </div>
@@ -63,17 +63,27 @@ import { Terminal, PaginatedTerminals } from '../../../../models/terminal.model'
               <thead class="bg-gradient-to-r from-gray-50 to-gray-100 sticky top-0">
                 <tr>
                   <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">{{ 'table.terminalId' | translate }}</th>
+                  <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">{{ 'table.nodeId' | translate }}</th>
                   <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">{{ 'table.terminalName' | translate }}</th>
+                  <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">{{ 'table.vendorId' | translate }}</th>
+                  <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">{{ 'table.gcs' | translate }}</th>
                   <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">{{ 'batchTracking.status' | translate }}</th>
                 </tr>
               </thead>
               <tbody class="bg-white divide-y divide-gray-200">
                 <tr *ngFor="let t of paginatedData.items" class="hover:bg-blue-50 transition-colors">
                   <td class="px-6 py-4 text-sm text-gray-900 font-mono">{{ t.terminalId }}</td>
+                  <td class="px-6 py-4 text-sm text-gray-600 font-mono">{{ t.nodeId }}</td>
                   <td class="px-6 py-4 text-sm font-semibold text-gray-900">{{ t.name }}</td>
+                  <td class="px-6 py-4 text-sm text-gray-600">{{ t.vendorId ?? 'N/A' }}</td>
                   <td class="px-6 py-4 text-sm">
-                    <span [ngClass]="getStatusClass(t.status)" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold">
-                      {{ getStatusText(t.status) }}
+                    <span [ngClass]="t.gcs ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold">
+                      {{ t.gcs ? ('status.enabled' | translate) : ('status.disabled' | translate) }}
+                    </span>
+                  </td>
+                  <td class="px-6 py-4 text-sm">
+                    <span [ngClass]="t.status === 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold">
+                      {{ t.statusText }}
                     </span>
                   </td>
                 </tr>
@@ -116,7 +126,7 @@ export class TotalTerminalsComponent implements OnInit {
   currentPage = 1;
   pageSize = 10;
   searchTerm = '';
-  filterDeleted = '';
+  filterStatus = '';
 
   constructor(private apiService: ApiService, private router: Router) {}
   ngOnInit(): void { this.loadTerminals(); }
@@ -124,7 +134,7 @@ export class TotalTerminalsComponent implements OnInit {
     this.loading = true;
     const params: any = { pageNumber: this.currentPage, pageSize: this.pageSize };
     if (this.searchTerm) params.searchTerm = this.searchTerm;
-    if (this.filterDeleted) params.isDeleted = this.filterDeleted === 'true';
+    if (this.filterStatus !== '') params.status = parseInt(this.filterStatus);
     this.apiService.getTerminals(params).subscribe({
       next: (r) => { this.paginatedData = r.data; this.loading = false; },
       error: (e) => { this.error = e.message; this.loading = false; }
@@ -134,15 +144,14 @@ export class TotalTerminalsComponent implements OnInit {
   previousPage(): void { if (this.currentPage > 1) { this.currentPage--; this.loadTerminals(); }}
   nextPage(): void { if (this.paginatedData && this.currentPage < this.paginatedData.totalPages) { this.currentPage++; this.loadTerminals(); }}
   goBack(): void { this.router.navigate(['/eod/dashboard']); }
-  formatDate(d: string): string { return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }); }
-  getStatusText(s: number): string { return s === 1 ? 'Active' : 'Inactive'; }
-  getStatusClass(s: number): string { return s === 1 ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'; }
   getStartIndex(): number { return this.paginatedData ? (this.currentPage - 1) * this.pageSize + 1 : 0; }
   getEndIndex(): number { return this.paginatedData ? Math.min(this.currentPage * this.pageSize, this.paginatedData.totalCount) : 0; }
   exportToCsv(): void {
     if (!this.paginatedData) return;
-    let csv = 'Terminal ID,Name,Status\n';
-    this.paginatedData.items.forEach(t => { csv += `${t.terminalId},${t.name},${this.getStatusText(t.status)}\n`; });
+    let csv = 'Terminal ID,Node ID,Name,Vendor ID,GCS,Status\n';
+    this.paginatedData.items.forEach(t => { 
+      csv += `${t.terminalId},${t.nodeId},${t.name},${t.vendorId ?? 'N/A'},${t.gcs ? 'Enabled' : 'Disabled'},${t.statusText}\n`; 
+    });
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');

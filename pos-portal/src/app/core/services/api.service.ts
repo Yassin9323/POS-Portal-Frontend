@@ -18,7 +18,11 @@ import {
   PaginatedTransactions,
   GetTransactionsParams,
   BatchTimeline,
-  ReconciliationComparison
+  ReconciliationComparison,
+  PaginatedReconciliationSettlements,
+  PaginatedReconciliationStaging,
+  GetReconciliationSettlementsParams,
+  GetReconciliationStagingParams
 } from '../../models/transaction.model';
 import {
   Merchant,
@@ -56,7 +60,7 @@ export class ApiService {
   // ========================================
 
   getDashboardStats(): Observable<ApiResponse<DashboardStats>> {
-    return this.http.get<ApiResponse<DashboardStats>>(`${this.baseUrl}/dashboard`)
+    return this.http.get<ApiResponse<DashboardStats>>(`${this.baseUrl}/dashboard/stats`)
       .pipe(
         timeout(this.apiTimeout),
         retry(1),
@@ -79,27 +83,22 @@ export class ApiService {
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 
-  searchBatches(params: SearchBatchesParams): Observable<ApiResponse<Batch[]>> {
-    const httpParams = this.buildHttpParams(params);
-    return this.http.get<ApiResponse<Batch[]>>(`${this.baseUrl}/batches/search`, { params: httpParams })
-      .pipe(timeout(this.apiTimeout), catchError(this.handleError));
-  }
-
+  // Use getBatches with status filter instead of separate endpoints
   getFailedBatches(params: PaginationParams = {}): Observable<ApiResponse<PaginatedBatches>> {
-    const httpParams = this.buildHttpParams(params);
-    return this.http.get<ApiResponse<PaginatedBatches>>(`${this.baseUrl}/batches/failed`, { params: httpParams })
+    const httpParams = this.buildHttpParams({ ...params, status: 'Failed' });
+    return this.http.get<ApiResponse<PaginatedBatches>>(`${this.baseUrl}/batches`, { params: httpParams })
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 
   getClosedBatches(params: PaginationParams = {}): Observable<ApiResponse<PaginatedBatches>> {
-    const httpParams = this.buildHttpParams(params);
-    return this.http.get<ApiResponse<PaginatedBatches>>(`${this.baseUrl}/batches/closed`, { params: httpParams })
+    const httpParams = this.buildHttpParams({ ...params, status: 'Settled' });
+    return this.http.get<ApiResponse<PaginatedBatches>>(`${this.baseUrl}/batches`, { params: httpParams })
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 
   getActiveBatches(params: PaginationParams = {}): Observable<ApiResponse<PaginatedBatches>> {
-    const httpParams = this.buildHttpParams(params);
-    return this.http.get<ApiResponse<PaginatedBatches>>(`${this.baseUrl}/batches/active`, { params: httpParams })
+    const httpParams = this.buildHttpParams({ ...params, status: 'Active' });
+    return this.http.get<ApiResponse<PaginatedBatches>>(`${this.baseUrl}/batches`, { params: httpParams })
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 
@@ -109,22 +108,39 @@ export class ApiService {
   }
 
   // ========================================
-  // 3. Batch Tracking APIs
+  // 3. Transactions APIs
   // ========================================
 
-  getBatchTransactions(batchId: number, params: GetTransactionsParams = {}): Observable<ApiResponse<PaginatedTransactions>> {
+  // Get transactions from Transaction table
+  getTransactions(params: GetTransactionsParams = {}): Observable<ApiResponse<PaginatedTransactions>> {
     const httpParams = this.buildHttpParams(params);
-    return this.http.get<ApiResponse<PaginatedTransactions>>(`${this.baseUrl}/batches/${batchId}/transactions`, { params: httpParams })
+    return this.http.get<ApiResponse<PaginatedTransactions>>(`${this.baseUrl}/transactions`, { params: httpParams })
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 
-  getBatchTimeline(batchId: number): Observable<ApiResponse<BatchTimeline>> {
-    return this.http.get<ApiResponse<BatchTimeline>>(`${this.baseUrl}/batches/${batchId}/timeline`)
+  // Get reconciliation settlement records from ReconciliationSettlement table
+  getReconciliationSettlements(params: GetReconciliationSettlementsParams = {}): Observable<ApiResponse<PaginatedReconciliationSettlements>> {
+    const httpParams = this.buildHttpParams(params);
+    return this.http.get<ApiResponse<PaginatedReconciliationSettlements>>(`${this.baseUrl}/transactions/reconciliation-settlements`, { params: httpParams })
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 
-  getReconciliationComparison(batchId: number): Observable<ApiResponse<ReconciliationComparison>> {
-    return this.http.get<ApiResponse<ReconciliationComparison>>(`${this.baseUrl}/batches/${batchId}/reconciliation`)
+  // Get reconciliation staging records from ReconciliationStaging table
+  getReconciliationStaging(params: GetReconciliationStagingParams = {}): Observable<ApiResponse<PaginatedReconciliationStaging>> {
+    const httpParams = this.buildHttpParams(params);
+    return this.http.get<ApiResponse<PaginatedReconciliationStaging>>(`${this.baseUrl}/transactions/staging`, { params: httpParams })
+      .pipe(timeout(this.apiTimeout), catchError(this.handleError));
+  }
+
+  getTransactionById(id: number): Observable<ApiResponse<any>> {
+    return this.http.get<ApiResponse<any>>(`${this.baseUrl}/transactions/${id}`)
+      .pipe(timeout(this.apiTimeout), catchError(this.handleError));
+  }
+
+  // Get batch transactions using /transactions?bid={batchId}
+  getBatchTransactions(batchId: number, params: GetTransactionsParams = {}): Observable<ApiResponse<PaginatedTransactions>> {
+    const httpParams = this.buildHttpParams({ ...params, bid: batchId });
+    return this.http.get<ApiResponse<PaginatedTransactions>>(`${this.baseUrl}/transactions`, { params: httpParams })
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 
@@ -143,9 +159,10 @@ export class ApiService {
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 
+  // Get merchant batches using /batches?mid={merchantId}
   getMerchantBatches(merchantRefId: number, params: PaginationParams = {}): Observable<ApiResponse<PaginatedBatches>> {
-    const httpParams = this.buildHttpParams(params);
-    return this.http.get<ApiResponse<PaginatedBatches>>(`${this.baseUrl}/merchants/${merchantRefId}/batches`, { params: httpParams })
+    const httpParams = this.buildHttpParams({ ...params, mid: merchantRefId });
+    return this.http.get<ApiResponse<PaginatedBatches>>(`${this.baseUrl}/batches`, { params: httpParams })
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 
@@ -164,9 +181,10 @@ export class ApiService {
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 
+  // Get terminal batches using /batches?tid={terminalId}
   getTerminalBatches(nodeId: number, params: PaginationParams = {}): Observable<ApiResponse<PaginatedBatches>> {
-    const httpParams = this.buildHttpParams(params);
-    return this.http.get<ApiResponse<PaginatedBatches>>(`${this.baseUrl}/terminals/${nodeId}/batches`, { params: httpParams})
+    const httpParams = this.buildHttpParams({ ...params, tid: nodeId });
+    return this.http.get<ApiResponse<PaginatedBatches>>(`${this.baseUrl}/batches`, { params: httpParams})
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 
@@ -174,36 +192,15 @@ export class ApiService {
   // 6. Reports APIs
   // ========================================
 
-  getReportsSummary(): Observable<ApiResponse<ReportsSummary>> {
-    return this.http.get<ApiResponse<ReportsSummary>>(`${this.baseUrl}/reports`)
-      .pipe(timeout(this.apiTimeout), catchError(this.handleError));
-  }
-
   getTechnicalErrorsReport(params: GetReportsParams = {}): Observable<ApiResponse<PaginatedTechnicalErrors>> {
     const httpParams = this.buildHttpParams(params);
     return this.http.get<ApiResponse<PaginatedTechnicalErrors>>(`${this.baseUrl}/reports/technical-errors`, { params: httpParams })
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 
-  getTechnicalErrorsBatchReport(params: GetReportsParams = {}): Observable<ApiResponse<PaginatedBatchTechnicalErrors>> {
-    const httpParams = this.buildHttpParams(params);
-    return this.http.get<ApiResponse<PaginatedBatchTechnicalErrors>>(`${this.baseUrl}/reports/technical-errors/batches`, { params: httpParams })
-      .pipe(timeout(this.apiTimeout), catchError(this.handleError));
-  }
-
-  getTechnicalErrorById(id: number): Observable<ApiResponse<TechnicalErrorReport>> {
-    return this.http.get<ApiResponse<TechnicalErrorReport>>(`${this.baseUrl}/reports/technical-errors/${id}`)
-      .pipe(timeout(this.apiTimeout), catchError(this.handleError));
-  }
-
   getNonReconciledReport(params: GetReportsParams = {}): Observable<ApiResponse<PaginatedNonReconciled>> {
     const httpParams = this.buildHttpParams(params);
     return this.http.get<ApiResponse<PaginatedNonReconciled>>(`${this.baseUrl}/reports/non-reconciled`, { params: httpParams })
-      .pipe(timeout(this.apiTimeout), catchError(this.handleError));
-  }
-
-  getNonReconciledById(id: number): Observable<ApiResponse<NonReconciledReport>> {
-    return this.http.get<ApiResponse<NonReconciledReport>>(`${this.baseUrl}/reports/non-reconciled/${id}`)
       .pipe(timeout(this.apiTimeout), catchError(this.handleError));
   }
 

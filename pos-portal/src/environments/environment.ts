@@ -3,10 +3,10 @@
 
 export const environment = {
   production: false,
-  apiUrl: 'https://localhost:7062/api/eod',
+  apiUrl: 'http://localhost:5268/api/v1/pms',
   apiTimeout: 15000,
   version: '1.0.0',
-  appName: 'POS Portal',
+  appName: 'PMS Portal',
   defaultLanguage: 'en',
   supportedLanguages: ['en', 'fr'],
 };
